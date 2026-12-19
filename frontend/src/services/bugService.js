@@ -1,6 +1,13 @@
 // Base URL of the Express backend. Set VITE_API_URL in frontend/.env to override.
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
-const BUGS_URL = `${API_BASE}/api/bugs`;
+const API_URL = `${API_BASE}/api`;
+const BUGS_URL = `${API_URL}/bugs`;
+
+// Name sent with changes so history can say who did what (no login in BugBase)
+let actorName = '';
+export function setActorName(name) {
+  actorName = (name || '').trim().slice(0, 60);
+}
 
 // Error carrying the backend's message, HTTP status and any validation errors.
 export class ApiError extends Error {
@@ -13,14 +20,15 @@ export class ApiError extends Error {
 }
 
 async function request(url, options = {}) {
+  const method = options.method || 'GET';
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (method !== 'GET' && actorName) headers['X-Actor-Name'] = actorName;
+
   let response;
   try {
-    response = await fetch(url, {
-      ...options,
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    });
+    response = await fetch(url, { ...options, method, headers });
   } catch {
-    throw new ApiError(`Cannot reach the BugBase API at ${API_BASE}. Is the backend running?`, 0);
+    throw new ApiError(`Can't reach the BugBase API at ${API_BASE}. Start the backend and try again.`, 0);
   }
 
   const data = await response.json().catch(() => null);
@@ -37,25 +45,19 @@ async function request(url, options = {}) {
   return data;
 }
 
-function fetchAllBugs() {
-  return request(BUGS_URL);
-}
-
-function createBug(bugData) {
-  return request(BUGS_URL, { method: 'POST', body: JSON.stringify(bugData) });
-}
-
-function updateBug(id, bugData) {
-  return request(`${BUGS_URL}/${id}`, { method: 'PUT', body: JSON.stringify(bugData) });
-}
-
-function deleteBug(id) {
-  return request(`${BUGS_URL}/${id}`, { method: 'DELETE' });
-}
+const json = (method, body) => ({ method, body: JSON.stringify(body) });
 
 export const bugService = {
-  fetchAllBugs,
-  createBug,
-  updateBug,
-  deleteBug,
+  fetchAllBugs: () => request(BUGS_URL),
+  getBug: (id) => request(`${BUGS_URL}/${id}`),
+  createBug: (data) => request(BUGS_URL, json('POST', data)),
+  updateBug: (id, data) => request(`${BUGS_URL}/${id}`, json('PUT', data)),
+  deleteBug: (id) => request(`${BUGS_URL}/${id}`, { method: 'DELETE' }),
+
+  getComments: (id) => request(`${BUGS_URL}/${id}/comments`),
+  // Returns { comment, bug } where bug carries the new commentCount
+  addComment: (id, body) => request(`${BUGS_URL}/${id}/comments`, json('POST', { body, author: actorName || undefined })),
+
+  getBugActivity: (id) => request(`${BUGS_URL}/${id}/activity`),
+  getRecentActivity: (limit = 10) => request(`${API_URL}/activity?limit=${limit}`),
 };

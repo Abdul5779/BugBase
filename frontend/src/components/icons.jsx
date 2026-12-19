@@ -76,6 +76,12 @@ export const TrashIcon = (p) => (
   </Icon>
 );
 
+export const CommentIcon = (p) => (
+  <Icon {...p}>
+    <path d="M2.75 3.75h10.5v7h-6l-3 2.5v-2.5h-1.5Z" />
+  </Icon>
+);
+
 export const LayersIcon = (p) => (
   <Icon {...p}>
     <path d="m8 2.25 5.75 3L8 8.25l-5.75-3Z" />

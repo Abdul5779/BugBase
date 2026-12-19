@@ -15,7 +15,16 @@ function NavItem({ active, onClick, icon, label, count }) {
 }
 
 // Views and filters with live counts. Each item sets a filter; picking the active one again clears it.
-export default memo(function Sidebar({ stats, filters, onFilterChange, theme, onToggleTheme, onNavigate }) {
+export default memo(function Sidebar({
+  stats,
+  filters,
+  onFilterChange,
+  theme,
+  onToggleTheme,
+  onNavigate,
+  userName,
+  onUserNameChange,
+}) {
   const setFilter = (patch) => {
     onFilterChange(patch);
     onNavigate?.();
@@ -67,6 +76,19 @@ export default memo(function Sidebar({ stats, filters, onFilterChange, theme, on
       </div>
 
       <div className="sidebar__footer">
+        <label className="sidebar__you">
+          <span className="sidebar__you-label">Your name</span>
+          <input
+            className="control sidebar__you-input"
+            type="text"
+            value={userName}
+            maxLength={60}
+            placeholder="Anonymous"
+            autoComplete="name"
+            onChange={(e) => onUserNameChange(e.target.value)}
+          />
+          <span className="sidebar__you-hint">Shown on your comments and changes</span>
+        </label>
         <button type="button" className="nav-item" onClick={onToggleTheme}>
           <span className="nav-item__icon">{theme === 'dark' ? <SunIcon /> : <MoonIcon />}</span>
           <span className="nav-item__label">{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>

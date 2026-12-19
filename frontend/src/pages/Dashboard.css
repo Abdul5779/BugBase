@@ -1,0 +1,31 @@
+/* List + insights column. The column moves below the list on narrower screens. */
+.dash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-8);
+  align-items: start;
+}
+
+.dash__main {
+  min-width: 0;
+}
+
+.dash__rail {
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .dash {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--sp-8);
+  }
+  .dash__rail {
+    position: sticky;
+    top: var(--sp-8);
+    max-height: calc(100vh - 2 * var(--sp-8));
+    overflow-y: auto;
+    /* room for focus rings inside the scroll area */
+    padding: 2px;
+    margin: -2px;
+  }
+}

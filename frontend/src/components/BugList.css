@@ -1,4 +1,6 @@
 .buglist {
+  /* Columns adapt to the list's own width (it shares the row with the insights column) */
+  container: buglist / inline-size;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -9,7 +11,7 @@
 .buglist__head,
 .bug-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px 104px 52px;
+  grid-template-columns: minmax(0, 1fr) 124px 96px 148px 44px;
   align-items: center;
   gap: var(--sp-4);
   padding-left: var(--sp-6);
@@ -97,6 +99,55 @@ button.bug-row:focus-visible {
   color: var(--ink-3);
   font-size: var(--fs-sm);
 }
+.bug-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.bug-row__component {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.bug-row__component:not(:last-child)::after {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 2px 2px 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  vertical-align: middle;
+}
+.bug-row__comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.bug-row__assignee {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.bug-row__assignee-name {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bug-row__assignee-name.is-empty {
+  color: var(--ink-3);
+}
+
 .bug-row__age {
   color: var(--ink-3);
   font-size: var(--fs-sm);
@@ -148,16 +199,37 @@ button.bug-row:focus-visible {
   color: var(--danger);
 }
 
-/* ---------- Narrow: rows collapse to two lines ---------- */
-@media (max-width: 720px) {
+/* ---------- Medium list width: assignee shows as an avatar only ---------- */
+@container buglist (max-width: 860px) {
+  .buglist__head,
+  .bug-row {
+    grid-template-columns: minmax(0, 1fr) 116px 88px 28px 40px;
+    gap: var(--sp-3);
+  }
+  .buglist__head-assignee {
+    visibility: hidden;
+  }
+  /* keep the name for screen readers; show only the avatar */
+  .bug-row__assignee-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Narrow list: rows collapse to two lines ---------- */
+@container buglist (max-width: 600px) {
   .buglist__head {
     display: none;
   }
   .bug-row {
-    grid-template-columns: auto auto 1fr;
+    grid-template-columns: auto auto 1fr auto;
     grid-template-areas:
-      'main main main'
-      'status priority age';
+      'main main main main'
+      'status priority assignee age';
     gap: var(--sp-2) var(--sp-4);
     padding-left: var(--sp-5);
     padding-right: var(--sp-4);
@@ -165,6 +237,7 @@ button.bug-row:focus-visible {
   .bug-row__main { grid-area: main; }
   .bug-row__status { grid-area: status; }
   .bug-row__priority { grid-area: priority; }
+  .bug-row__assignee { grid-area: assignee; justify-self: end; }
   .bug-row__age { grid-area: age; }
   .list-state {
     padding: var(--sp-8) var(--sp-5);

@@ -20,6 +20,7 @@ export default memo(function BugList({ bugs, selectedId, onOpen }) {
         <span>Bug</span>
         <span>Status</span>
         <span>Priority</span>
+        <span className="buglist__head-assignee">Assignee</span>
         <span className="buglist__head-age">Age</span>
       </div>
       <ul className="buglist__rows" aria-label="Bugs">
@@ -38,6 +39,7 @@ export function BugListSkeleton({ rows = 6 }) {
         <span>Bug</span>
         <span>Status</span>
         <span>Priority</span>
+        <span className="buglist__head-assignee">Assignee</span>
         <span className="buglist__head-age">Age</span>
       </div>
       <ul className="buglist__rows" aria-hidden="true">
@@ -48,7 +50,7 @@ export function BugListSkeleton({ rows = 6 }) {
               <span className="sk sk--desc" style={{ width: `${78 - ((i * 17) % 30)}%` }} />
             </span>
             <span className="sk sk--pill" />
-            <span className="sk sk--pill" />
+            <span className="sk sk--pill bug-row__assignee" />
             <span className="sk sk--age" />
           </li>
         ))}

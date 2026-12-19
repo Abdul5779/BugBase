@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { useBugs } from '../hooks/useBugs';
 import { useToasts } from '../hooks/useToasts';
 import { useTheme } from '../hooks/useTheme';
+import { useCurrentUser } from '../hooks/useCurrentUser';
 import { EMPTY_FILTERS, filterBugs } from '../utils/filterBugs';
 import { bugStats } from '../utils/bugStats';
 import AppShell from '../components/layout/AppShell';
@@ -14,14 +15,17 @@ import BugForm from '../components/BugForm';
 import BugDetails from '../components/BugDetails';
 import ConfirmDelete from '../components/ConfirmDelete';
 import Toasts from '../components/Toasts';
+import InsightsRail from '../components/insights/InsightsRail';
 import { PlusIcon } from '../components/icons';
+import './Dashboard.css';
 
 const PANEL_TITLES = { view: 'Bug details', edit: 'Edit bug', create: 'New bug' };
 
 export default function Dashboard() {
-  const { bugs, loading, error, loadedOnce, reload, createBug, updateBug, deleteBug } = useBugs();
+  const { bugs, loading, error, loadedOnce, version, reload, applyBug, createBug, updateBug, deleteBug } = useBugs();
   const { toasts, notify, dismiss } = useToasts();
   const { theme, toggleTheme } = useTheme();
+  const { name: userName, setName: setUserName } = useCurrentUser();
 
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   // panel: { mode: 'view' | 'edit' | 'create', id? }
@@ -45,6 +49,27 @@ export default function Dashboard() {
 
   const changeFilters = useCallback((patch) => setFilters((f) => ({ ...f, ...patch })), []);
   const clearFilters = useCallback(() => setFilters(EMPTY_FILTERS), []);
+  const searchFor = useCallback((text) => setFilters({ ...EMPTY_FILTERS, search: text }), []);
+
+  // Suggestions for the form, from existing bugs
+  const suggestions = useMemo(() => {
+    const assignees = new Set();
+    const components = new Set();
+    for (const b of bugs) {
+      if (b.assignee) assignees.add(b.assignee);
+      if (b.component) components.add(b.component);
+    }
+    const sort = (s) => [...s].sort((a, b) => a.localeCompare(b));
+    return { assignees: sort(assignees), components: sort(components) };
+  }, [bugs]);
+
+  const onCommentAdded = useCallback(
+    (updatedBug) => {
+      applyBug(updatedBug);
+      notify('success', 'Comment added');
+    },
+    [applyBug, notify],
+  );
 
   const openBug = useCallback((id) => setPanel({ mode: 'view', id }), []);
   const openCreate = useCallback(() => setPanel({ mode: 'create' }), []);
@@ -159,6 +184,8 @@ export default function Dashboard() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onNavigate={closeMenu}
+          userName={userName}
+          onUserNameChange={setUserName}
         />
       )}
     >
@@ -181,7 +208,14 @@ export default function Dashboard() {
 
       {loadedOnce && <StatusSplitBar stats={stats} />}
 
-      {renderList()}
+      <div className="dash">
+        <div className="dash__main">{renderList()}</div>
+        {loadedOnce && (
+          <aside className="dash__rail" aria-label="Insights">
+            <InsightsRail bugs={bugs} version={version} onOpenBug={openBug} onSearch={searchFor} />
+          </aside>
+        )}
+      </div>
 
       {panel && (panel.mode === 'create' || panelBug) && (
         <SidePanel
@@ -190,7 +224,9 @@ export default function Dashboard() {
           busy={deleting || saving}
           initialFocus={panel.mode === 'view' ? undefined : '#bug-title'}
         >
-          {panel.mode === 'create' && <BugForm mode="create" onSubmit={handleCreate} onCancel={closePanel} />}
+          {panel.mode === 'create' && (
+            <BugForm mode="create" onSubmit={handleCreate} onCancel={closePanel} suggestions={suggestions} />
+          )}
           {panel.mode === 'edit' && (
             <BugForm
               key={panelBug._id}
@@ -198,13 +234,18 @@ export default function Dashboard() {
               initialData={panelBug}
               onSubmit={handleUpdate}
               onCancel={() => setPanel({ mode: 'view', id: panelBug._id })}
+              suggestions={suggestions}
             />
           )}
           {panel.mode === 'view' && (
             <BugDetails
+              key={panelBug._id}
               bug={panelBug}
+              version={version}
+              userName={userName.trim() || 'Anonymous'}
               onEdit={() => setPanel({ mode: 'edit', id: panelBug._id })}
               onDelete={() => setPendingDeleteId(panelBug._id)}
+              onCommentAdded={onCommentAdded}
             />
           )}
         </SidePanel>

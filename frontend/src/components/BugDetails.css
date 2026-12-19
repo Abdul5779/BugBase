@@ -34,7 +34,7 @@
 
 .details__description {
   max-width: 68ch;
-  margin-top: var(--sp-6);
+  margin-top: var(--sp-5);
   color: var(--ink);
   line-height: 1.65;
   white-space: pre-wrap;
@@ -45,22 +45,169 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--sp-4);
-  margin-top: var(--sp-8);
-  padding-top: var(--sp-5);
-  border-top: 1px solid var(--line);
+  margin-top: var(--sp-6);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
 }
 .details__meta dt {
   color: var(--ink-3);
   font-size: var(--fs-xs);
 }
 .details__meta dd {
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
 }
 .details__meta-wide {
   grid-column: 1 / -1;
 }
-.details__id {
+.details__person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.details__none {
   color: var(--ink-3);
+}
+.details__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.details__steps {
+  margin-top: var(--sp-6);
+}
+.details__steps h4 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.details__steps p {
+  padding-left: var(--sp-3);
+  border-left: 2px solid var(--line-strong);
+  color: var(--ink-2);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.details__thread {
+  margin-top: var(--sp-8);
+}
+
+.details__id {
+  margin-top: var(--sp-8);
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
   word-break: break-all;
+}
+
+/* ---------- Comments ---------- */
+.thread-note {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.thread-note--error {
+  color: var(--danger);
+}
+
+.comments,
+.history {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comments {
+  gap: var(--sp-4);
+}
+.comment {
+  display: flex;
+  gap: var(--sp-3);
+}
+.comment__main {
+  flex: 1;
+  min-width: 0;
+}
+.comment__meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.comment__time {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+.comment__body {
+  margin-top: 2px;
+  color: var(--ink);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.composer {
+  margin-top: var(--sp-5);
+}
+.composer__input {
+  min-height: 80px;
+}
+.composer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.composer__as {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+.composer__as strong {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+/* ---------- History timeline ---------- */
+.history__item {
+  position: relative;
+  display: flex;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-4);
+}
+/* connecting line between avatars */
+.history__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  bottom: 2px;
+  left: 9.5px;
+  width: 1px;
+  background: var(--line);
+}
+.history__main {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.history__main strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.history__changes {
+  margin: 2px 0 0;
+  padding-left: var(--sp-4);
+}
+.history__time {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
 }

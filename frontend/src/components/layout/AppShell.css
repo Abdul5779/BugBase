@@ -21,7 +21,7 @@
 .shell__main {
   min-width: 0;
   width: 100%;
-  max-width: 1200px;
+  max-width: 1680px;
   padding: var(--sp-8) var(--sp-10) var(--sp-10);
 }
 

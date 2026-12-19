@@ -16,7 +16,11 @@ mongoose.connect(process.env.MONGO_URI)
   .catch((err) => console.error('MongoDB connection error:', err));
 
 // Routes
+const activityRoutes = require('./routes/activity');
+app.use('/api/bugs/:id/comments', require('./routes/comments'));
+app.use('/api/bugs/:id/activity', activityRoutes.bugRouter);
 app.use('/api/bugs', require('./routes/bugs'));
+app.use('/api/activity', activityRoutes.recentRouter);
 
 // Centralized error handling
 app.use(require('./middleware/errorHandler'));

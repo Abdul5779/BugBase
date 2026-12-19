@@ -1,0 +1,206 @@
+/* One quiet surface, sections divided by hairlines (not a stack of cards) */
+.rail {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.rail-section {
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+}
+.rail-section + .rail-section {
+  border-top: 1px solid var(--line);
+}
+
+.rail-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.rail-section__title {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+.rail-section__meta {
+  color: var(--high);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.rail-empty {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+
+.attention,
+.activity,
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Needs attention ---------- */
+.attention {
+  gap: 2px;
+  margin: 0 calc(-1 * var(--sp-2));
+}
+.attention__item {
+  --rail: var(--line-strong);
+  --rail-w: 2px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 7px var(--sp-2) 7px calc(var(--sp-2) + 12px);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  text-align: left;
+}
+.attention__item::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: var(--sp-2);
+  width: var(--rail-w);
+  border-radius: 2px;
+  background: var(--rail);
+}
+.attention__item[data-priority='High'] { --rail: var(--high); --rail-w: 4px; }
+.attention__item[data-priority='Medium'] { --rail: var(--medium); --rail-w: 3px; }
+.attention__item[data-priority='Low'] { --rail: var(--low); --rail-w: 2px; }
+.attention__item:hover {
+  background: var(--surface-hover);
+}
+.attention__title {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attention__meta {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+
+/* ---------- Recent activity ---------- */
+.activity {
+  gap: var(--sp-3);
+}
+.activity__item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.activity__item .avatar {
+  margin-top: 1px;
+}
+.activity__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.activity__actor {
+  color: var(--ink);
+  font-weight: 500;
+}
+.activity__bug {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 2px;
+}
+button.activity__bug:hover {
+  color: var(--action);
+  text-decoration-color: currentColor;
+}
+.activity__bug--gone {
+  color: var(--ink-3);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+.activity__time {
+  margin-top: 1px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+.sk--avatar {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+}
+
+/* ---------- Open by component ---------- */
+.breakdown {
+  gap: 2px;
+  margin: 0 calc(-1 * var(--sp-2));
+}
+.breakdown__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'label count' 'bar bar';
+  gap: 4px var(--sp-2);
+  width: 100%;
+  padding: 6px var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  text-align: left;
+}
+.breakdown__row:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.breakdown__row:disabled {
+  cursor: default;
+}
+.breakdown__label {
+  grid-area: label;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.breakdown__row:disabled .breakdown__label {
+  color: var(--ink-3);
+}
+.breakdown__count {
+  grid-area: count;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.breakdown__bar {
+  grid-area: bar;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-sunken);
+}
+.breakdown__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--action);
+  opacity: 0.75;
+  transition: width 400ms var(--ease-out);
+}

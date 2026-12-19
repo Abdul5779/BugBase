@@ -3,12 +3,16 @@ import { bugService } from '../services/bugService';
 
 // Owns the bug list and every API call that changes it.
 // Mutations update local state from the server's response, so there is no refetch round-trip.
+// `version` increases after every change, so views that depend on history (recent activity) know to reload.
 export function useBugs() {
   const [bugs, setBugs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [loadedOnce, setLoadedOnce] = useState(false);
+  const [version, setVersion] = useState(0);
   const requestId = useRef(0);
+
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
 
   // Only the latest request may write state (guards StrictMode double-run and fast refreshes)
   const fetchBugs = useCallback(() => {
@@ -40,19 +44,38 @@ export function useBugs() {
     setLoading(true);
     setError(null);
     fetchBugs();
-  }, [fetchBugs]);
+    bump();
+  }, [fetchBugs, bump]);
 
-  const createBug = useCallback(async (data) => {
-    const created = await bugService.createBug(data);
-    setBugs((list) => [created, ...list]);
-    return created;
-  }, []);
+  // Replace one bug with a fresher server copy (e.g. after a comment changes its count)
+  const applyBug = useCallback(
+    (updated) => {
+      if (!updated?._id) return;
+      setBugs((list) => list.map((b) => (b._id === updated._id ? updated : b)));
+      bump();
+    },
+    [bump],
+  );
 
-  const updateBug = useCallback(async (id, data) => {
-    const updated = await bugService.updateBug(id, data);
-    setBugs((list) => list.map((b) => (b._id === id ? updated : b)));
-    return updated;
-  }, []);
+  const createBug = useCallback(
+    async (data) => {
+      const created = await bugService.createBug(data);
+      setBugs((list) => [created, ...list]);
+      bump();
+      return created;
+    },
+    [bump],
+  );
+
+  const updateBug = useCallback(
+    async (id, data) => {
+      const updated = await bugService.updateBug(id, data);
+      setBugs((list) => list.map((b) => (b._id === id ? updated : b)));
+      bump();
+      return updated;
+    },
+    [bump],
+  );
 
   const removeLocal = useCallback((id) => {
     setBugs((list) => list.filter((b) => b._id !== id));
@@ -68,9 +91,10 @@ export function useBugs() {
         throw err;
       }
       removeLocal(id);
+      bump();
     },
-    [removeLocal],
+    [removeLocal, bump],
   );
 
-  return { bugs, loading, error, loadedOnce, reload, createBug, updateBug, deleteBug };
+  return { bugs, loading, error, loadedOnce, version, reload, applyBug, createBug, updateBug, deleteBug };
 }

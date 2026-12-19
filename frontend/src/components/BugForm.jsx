@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { PRIORITIES, STATUSES, TITLE_MAX, DESCRIPTION_MAX, statusLabel } from '../constants';
+import { PRIORITIES, STATUSES, TITLE_MAX, DESCRIPTION_MAX, LIMITS, statusLabel } from '../constants';
 import { PriorityGlyph } from './PriorityTag';
 import { StatusGlyph } from './StatusIndicator';
+import TagInput from './TagInput';
 import './BugForm.css';
+
+const NO_SUGGESTIONS = { assignees: [], components: [] };
 
 function Segmented({ legend, name, options, value, onChange, renderIcon, renderLabel = (o) => o }) {
   return (
@@ -31,11 +34,16 @@ function Segmented({ legend, name, options, value, onChange, renderIcon, renderL
 
 // Create / edit form. It validates and hands clean data to onSubmit; the caller makes the API call.
 // On a server error it stays open with the user's input and shows what went wrong.
-export default function BugForm({ initialData, onSubmit, onCancel, mode = 'create' }) {
+export default function BugForm({ initialData, onSubmit, onCancel, mode = 'create', suggestions = NO_SUGGESTIONS }) {
   const [title, setTitle] = useState(initialData?.title ?? '');
   const [description, setDescription] = useState(initialData?.description ?? '');
   const [priority, setPriority] = useState(initialData?.priority ?? 'Medium');
   const [status, setStatus] = useState(initialData?.status ?? 'Open');
+  const [assignee, setAssignee] = useState(initialData?.assignee ?? '');
+  const [component, setComponent] = useState(initialData?.component ?? '');
+  const [tags, setTags] = useState(initialData?.tags ?? []);
+  const [steps, setSteps] = useState(initialData?.stepsToReproduce ?? '');
+  const [environment, setEnvironment] = useState(initialData?.environment ?? '');
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -65,7 +73,18 @@ export default function BugForm({ initialData, onSubmit, onCancel, mode = 'creat
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit({ title: title.trim(), description: description.trim(), priority, status });
+      // Empty optional fields are sent as '' so an edit can clear them
+      await onSubmit({
+        title: title.trim(),
+        description: description.trim(),
+        priority,
+        status,
+        assignee: assignee.trim(),
+        component: component.trim(),
+        tags,
+        stepsToReproduce: steps.trim(),
+        environment: environment.trim(),
+      });
     } catch (err) {
       const serverErrors = {};
       for (const fe of err.errors || []) {
@@ -87,6 +106,7 @@ export default function BugForm({ initialData, onSubmit, onCancel, mode = 'creat
           </div>
         )}
 
+        <h3 className="form-section">Basics</h3>
         <div className="field">
           <label className="field__label" htmlFor="bug-title">
             Title
@@ -153,6 +173,114 @@ export default function BugForm({ initialData, onSubmit, onCancel, mode = 'creat
             renderIcon={(s) => <StatusGlyph status={s} />}
             renderLabel={statusLabel}
           />
+        </div>
+
+        <h3 className="form-section">
+          Details <span className="form-section__hint">optional</span>
+        </h3>
+        <div className="field-row">
+          <div className="field">
+            <label className="field__label" htmlFor="bug-assignee">
+              Assignee
+            </label>
+            <input
+              id="bug-assignee"
+              className="control"
+              type="text"
+              list="bug-assignee-options"
+              value={assignee}
+              maxLength={LIMITS.assignee}
+              onChange={(e) => setAssignee(e.target.value)}
+              placeholder="Unassigned"
+              autoComplete="off"
+              aria-invalid={!!fieldErrors.assignee}
+            />
+            <datalist id="bug-assignee-options">
+              {suggestions.assignees.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
+            {fieldErrors.assignee && <p className="field__error">{fieldErrors.assignee}</p>}
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="bug-component">
+              Component
+            </label>
+            <input
+              id="bug-component"
+              className="control"
+              type="text"
+              list="bug-component-options"
+              value={component}
+              maxLength={LIMITS.component}
+              onChange={(e) => setComponent(e.target.value)}
+              placeholder="e.g. Checkout"
+              autoComplete="off"
+              aria-invalid={!!fieldErrors.component}
+            />
+            <datalist id="bug-component-options">
+              {suggestions.components.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            {fieldErrors.component && <p className="field__error">{fieldErrors.component}</p>}
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor="bug-tags">
+            Tags
+          </label>
+          <TagInput
+            id="bug-tags"
+            value={tags}
+            onChange={setTags}
+            max={LIMITS.tags}
+            maxLength={LIMITS.tag}
+            describedBy="bug-tags-hint"
+          />
+          <p id="bug-tags-hint" className="field__hint">
+            <span className={fieldErrors.tags ? 'field__error' : undefined}>
+              {fieldErrors.tags || 'Press Enter or comma to add'}
+            </span>
+            <span>
+              {tags.length}/{LIMITS.tags}
+            </span>
+          </p>
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor="bug-steps">
+            Steps to reproduce
+          </label>
+          <textarea
+            id="bug-steps"
+            className="control control--compact"
+            rows={4}
+            value={steps}
+            maxLength={LIMITS.stepsToReproduce}
+            onChange={(e) => setSteps(e.target.value)}
+            placeholder={'1. Go to…\n2. Click…\n3. See the error'}
+            aria-invalid={!!fieldErrors.stepsToReproduce}
+          />
+          {fieldErrors.stepsToReproduce && <p className="field__error">{fieldErrors.stepsToReproduce}</p>}
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor="bug-environment">
+            Environment
+          </label>
+          <input
+            id="bug-environment"
+            className="control"
+            type="text"
+            value={environment}
+            maxLength={LIMITS.environment}
+            onChange={(e) => setEnvironment(e.target.value)}
+            placeholder="e.g. Production, Chrome 131, Windows 11"
+            aria-invalid={!!fieldErrors.environment}
+          />
+          {fieldErrors.environment && <p className="field__error">{fieldErrors.environment}</p>}
         </div>
       </div>
 

@@ -7,8 +7,20 @@ export function filterBugs(bugs, { search, status, priority }) {
     (b) =>
       (!status || b.status === status) &&
       (!priority || b.priority === priority) &&
-      (!term ||
-        (b.title || '').toLowerCase().includes(term) ||
-        (b.description || '').toLowerCase().includes(term)),
+      (!term || searchText(b).includes(term)),
   );
+}
+
+// Everything search can match: title, description, assignee, component and tags
+const cache = new WeakMap();
+function searchText(bug) {
+  let text = cache.get(bug);
+  if (text === undefined) {
+    text = [bug.title, bug.description, bug.assignee, bug.component, ...(bug.tags || [])]
+      .filter(Boolean)
+      .join('\n')
+      .toLowerCase();
+    cache.set(bug, text);
+  }
+  return text;
 }
