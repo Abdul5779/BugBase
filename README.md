@@ -92,7 +92,7 @@ BugBase/
 
 ### Prerequisites
 
-- Node.js 20 or newer, and npm
+- Node.js 20.19+ or 22.12+ (required by Vite 8), and npm
 - A MongoDB Atlas cluster (the free tier is enough) or a local MongoDB server
 
 ### 1. Configure MongoDB Atlas
@@ -138,6 +138,8 @@ npm run seed:clear   # removes all sample data
 Sample records carry a hidden flag. Both commands touch only sample data, never bugs you created yourself.
 
 ### 3. Install and run the frontend
+
+Leave the backend running. Open a **new terminal at the project root** (`BugBase/`), then run:
 
 ```bash
 cd frontend
