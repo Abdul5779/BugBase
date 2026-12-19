@@ -1,0 +1,63 @@
+.modal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+}
+
+.modal-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: modal-scrim-in 160ms ease-out both;
+}
+
+@keyframes modal-scrim-in {
+  from { opacity: 0; }
+}
+
+.modal {
+  position: relative;
+  width: min(420px, 100%);
+  padding: var(--sp-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  animation: modal-in 180ms var(--ease-out) both;
+}
+.modal:focus {
+  outline: none;
+}
+
+.modal__title {
+  font-size: var(--fs-lg);
+}
+
+.modal__body {
+  margin-top: var(--sp-2);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-6);
+}
+
+@keyframes modal-in {
+  from { transform: translateY(6px) scale(0.98); opacity: 0; }
+}
+
+@media (max-width: 420px) {
+  .modal__actions {
+    flex-direction: column-reverse;
+  }
+  .modal__actions .btn {
+    width: 100%;
+  }
+}

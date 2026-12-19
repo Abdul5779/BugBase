@@ -1,0 +1,23 @@
+/* Status and priority indicators, shared by the list, sidebar, summary bar and panel */
+.status,
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.status-glyph,
+.priority-glyph {
+  flex: none;
+}
+
+.status-glyph--open { color: var(--open); }
+.status-glyph--in-progress { color: var(--progress); }
+.status-glyph--resolved { color: var(--resolved); }
+
+.priority-glyph--high { color: var(--high); }
+.priority-glyph--medium { color: var(--medium); }
+.priority-glyph--low { color: var(--low); }

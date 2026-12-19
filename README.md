@@ -12,11 +12,13 @@ BugBase/
 │   ├── routes/bugs.js       /api/bugs CRUD routes + validation
 │   ├── middleware/          errorHandler, validateObjectId, asyncHandler
 │   └── .env.example         Environment variable template
-└── frontend/                React + Vite dashboard
+└── frontend/                React + Vite dashboard (details in frontend/README.md)
     ├── src/services/        bugService.js — all API calls
-    ├── src/pages/           Dashboard.jsx — state and data flow
-    ├── src/components/      StatsCards, FilterBar, BugTable, BugForm, BugDetails, ConfirmDelete, Modal, Badge, Toasts
-    ├── src/utils/           filterBugs.js — search and filter logic
+    ├── src/hooks/           useBugs, useToasts, useTheme, useFocusTrap
+    ├── src/pages/           Dashboard.jsx — composes the page
+    ├── src/components/      Sidebar shell, toolbar, bug list, side panel, form, dialogs
+    ├── src/styles/          Design tokens (light/dark) and base styles
+    ├── src/utils/           filterBugs, bugStats, format
     └── .env.example         VITE_API_URL template
 ```
 
@@ -79,11 +81,13 @@ Other frontend scripts: `npm run build` (production build to `dist/`), `npm run 
 
 ## Features
 
-- Dashboard counts: total, Open, In Progress, Resolved, High priority
-- Bug list with priority and status badges
-- Create bug (**+ New bug**), view details, edit, and delete with confirmation
-- Search by title or description; filter by status and priority
-- Loading, empty, no-results, error-with-retry, and success/error notification states
+- Sidebar views with live counts by status and priority, plus a status split bar
+- Bug list where a coloured rail on each row shows priority
+- **New bug**, plus view, edit, and delete with confirmation, all in a slide-in side panel
+- Search by title or description (press `/`); filter by status and priority
+- Light and dark themes (follows the system setting, choice remembered)
+- Loading skeleton, empty, no-results, error-with-retry, and success/error notification states
+- Responsive down to phone width; keyboard accessible
 - Client- and server-side validation; server errors are shown in the form
 
 ## API reference

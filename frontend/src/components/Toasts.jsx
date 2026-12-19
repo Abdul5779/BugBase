@@ -1,29 +1,30 @@
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
+import { CloseIcon } from './icons';
+import './Toasts.css';
 
-function Toast({ toast, onDismiss }) {
+const Toast = memo(function Toast({ toast, onDismiss }) {
   useEffect(() => {
-    const timer = setTimeout(() => onDismiss(toast.id), 4000);
-    return () => clearTimeout(timer);
-  }, [toast.id, onDismiss]);
+    const t = setTimeout(() => onDismiss(toast.id), toast.type === 'error' ? 7000 : 3500);
+    return () => clearTimeout(t);
+  }, [toast.id, toast.type, onDismiss]);
 
   return (
-    <div className={`toast toast-${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'}>
-      <span>{toast.message}</span>
-      <button type="button" className="icon-btn" onClick={() => onDismiss(toast.id)} aria-label="Dismiss">
-        ×
+    <li className={`toast toast--${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'}>
+      <span className="toast__message">{toast.message}</span>
+      <button type="button" className="toast__close" onClick={() => onDismiss(toast.id)} aria-label="Dismiss">
+        <CloseIcon size={14} />
       </button>
-    </div>
+    </li>
   );
-}
+});
 
-// Success / error notifications that dismiss themselves
+// Success and error notifications; they dismiss themselves (errors stay longer).
 export default function Toasts({ toasts, onDismiss }) {
-  if (toasts.length === 0) return null;
   return (
-    <div className="toasts">
+    <ol className="toasts" aria-live="polite">
       {toasts.map((t) => (
         <Toast key={t.id} toast={t} onDismiss={onDismiss} />
       ))}
-    </div>
+    </ol>
   );
 }

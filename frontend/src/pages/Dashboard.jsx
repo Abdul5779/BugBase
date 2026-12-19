@@ -1,215 +1,224 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { bugService } from '../services/bugService';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useBugs } from '../hooks/useBugs';
+import { useToasts } from '../hooks/useToasts';
+import { useTheme } from '../hooks/useTheme';
 import { EMPTY_FILTERS, filterBugs } from '../utils/filterBugs';
-import StatsCards from '../components/StatsCards';
-import FilterBar from '../components/FilterBar';
-import BugTable from '../components/BugTable';
+import { bugStats } from '../utils/bugStats';
+import AppShell from '../components/layout/AppShell';
+import Sidebar from '../components/layout/Sidebar';
+import Toolbar from '../components/Toolbar';
+import StatusSplitBar from '../components/StatusSplitBar';
+import BugList, { BugListSkeleton, ListState } from '../components/BugList';
+import SidePanel from '../components/SidePanel';
 import BugForm from '../components/BugForm';
 import BugDetails from '../components/BugDetails';
 import ConfirmDelete from '../components/ConfirmDelete';
 import Toasts from '../components/Toasts';
+import { PlusIcon } from '../components/icons';
+
+const PANEL_TITLES = { view: 'Bug details', edit: 'Edit bug', create: 'New bug' };
 
 export default function Dashboard() {
-  const [bugs, setBugs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
-  // { type: 'create' | 'edit' | 'view' | 'delete', bug? }
-  const [modal, setModal] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-  const [toasts, setToasts] = useState([]);
+  const { bugs, loading, error, loadedOnce, reload, createBug, updateBug, deleteBug } = useBugs();
+  const { toasts, notify, dismiss } = useToasts();
+  const { theme, toggleTheme } = useTheme();
+
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const toastId = useRef(0);
+  // panel: { mode: 'view' | 'edit' | 'create', id? }
+  const [panel, setPanel] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const visibleBugs = useMemo(() => filterBugs(bugs, filters), [bugs, filters]);
+  // Typing stays responsive: filtering uses a deferred copy of the search text
+  const deferredSearch = useDeferredValue(filters.search);
+  const stats = useMemo(() => bugStats(bugs), [bugs]);
+  const { status, priority } = filters;
+  const visibleBugs = useMemo(
+    () => filterBugs(bugs, { status, priority, search: deferredSearch }),
+    [bugs, status, priority, deferredSearch],
+  );
 
-  const notify = useCallback((type, message) => {
-    toastId.current += 1;
-    setToasts((list) => [...list, { id: toastId.current, type, message }]);
-  }, []);
+  // Look bugs up by id so the panel always shows the latest server copy
+  const panelBug = panel?.id ? bugs.find((b) => b._id === panel.id) : null;
+  const pendingDeleteBug = pendingDeleteId ? bugs.find((b) => b._id === pendingDeleteId) : null;
 
-  const dismissToast = useCallback((id) => {
-    setToasts((list) => list.filter((t) => t.id !== id));
-  }, []);
+  const changeFilters = useCallback((patch) => setFilters((f) => ({ ...f, ...patch })), []);
+  const clearFilters = useCallback(() => setFilters(EMPTY_FILTERS), []);
 
-  // Fetch bugs from the API; returns a cancel function so a stale result is ignored
-  const fetchBugs = useCallback(() => {
-    let active = true;
-    bugService
-      .fetchAllBugs()
-      .then((data) => {
-        if (!active) return;
-        setBugs(Array.isArray(data) ? data : []);
-        setLoadError(null);
-      })
-      .catch((err) => {
-        if (active) setLoadError(err.message || 'Failed to load bugs.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const openBug = useCallback((id) => setPanel({ mode: 'view', id }), []);
+  const openCreate = useCallback(() => setPanel({ mode: 'create' }), []);
+  const closePanel = useCallback(() => setPanel(null), []);
 
-  // Initial load (loading already starts as true)
-  useEffect(() => fetchBugs(), [fetchBugs]);
-
-  // Manual refresh / retry
-  const loadBugs = () => {
-    setLoading(true);
-    setLoadError(null);
-    fetchBugs();
+  // Errors propagate to the form, which stays open and shows them
+  const withSaving = async (fn) => {
+    setSaving(true);
+    try {
+      return await fn();
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const closeModal = useCallback(() => setModal(null), []);
-  const openCreate = () => setModal({ type: 'create' });
-  const openView = (bug) => setModal({ type: 'view', bug });
-  const openEdit = (bug) => setModal({ type: 'edit', bug });
-  const openDelete = (bug) => setModal({ type: 'delete', bug });
+  const handleCreate = (data) =>
+    withSaving(async () => {
+      const created = await createBug(data);
+      setPanel({ mode: 'view', id: created._id });
+      notify('success', 'Bug created');
+    });
 
-  // Errors are re-thrown so the form stays open and shows them
-  const handleCreate = async (data) => {
-    const created = await bugService.createBug(data);
-    setBugs((list) => [created, ...list]);
-    setModal(null);
-    notify('success', `Bug “${created.title}” created.`);
-  };
+  const handleUpdate = (data) =>
+    withSaving(async () => {
+      const id = panel.id;
+      await updateBug(id, data);
+      setPanel({ mode: 'view', id });
+      notify('success', 'Changes saved');
+    });
 
-  const handleUpdate = async (id, data) => {
-    const updated = await bugService.updateBug(id, data);
-    setBugs((list) => list.map((b) => (b._id === id ? updated : b)));
-    setModal(null);
-    notify('success', `Bug “${updated.title}” updated.`);
-  };
-
-  const handleDelete = async (bug) => {
+  const handleDelete = async () => {
+    const id = pendingDeleteId;
     setDeleting(true);
     try {
-      await bugService.deleteBug(bug._id);
-      setBugs((list) => list.filter((b) => b._id !== bug._id));
-      setModal(null);
-      notify('success', `Bug “${bug.title}” deleted.`);
+      await deleteBug(id);
+      notify('success', 'Bug deleted');
     } catch (err) {
-      notify('error', err.message || 'Failed to delete bug.');
-      if (err.status === 404) {
-        // Already gone on the server: drop it locally too
-        setBugs((list) => list.filter((b) => b._id !== bug._id));
-        setModal(null);
-      }
+      notify('error', err.message || 'Could not delete the bug.');
     } finally {
       setDeleting(false);
+      setPendingDeleteId(null);
+      setPanel((p) => (p?.id === id ? null : p));
     }
   };
 
-  const renderContent = () => {
-    if (loading && bugs.length === 0) {
-      return (
-        <div className="state state-loading" role="status">
-          <span className="spinner" aria-hidden="true" />
-          <p>Loading bugs…</p>
-        </div>
-      );
-    }
+  const renderList = () => {
+    if (loading && !loadedOnce) return <BugListSkeleton />;
 
-    if (loadError && bugs.length === 0) {
+    if (error && !loadedOnce) {
       return (
-        <div className="state state-error" role="alert">
-          <h3>Couldn’t load bugs</h3>
-          <p>{loadError}</p>
-          <button type="button" className="btn btn-primary" onClick={loadBugs}>
-            Retry
-          </button>
+        <div className="buglist">
+          <ListState
+            tone="error"
+            title="The bug list didn't load"
+            action={
+              <button type="button" className="btn btn--primary" onClick={reload}>
+                Try again
+              </button>
+            }
+          >
+            {error}
+          </ListState>
         </div>
       );
     }
 
     if (bugs.length === 0) {
       return (
-        <div className="state state-empty">
-          <h3>No bugs yet</h3>
-          <p>Nothing has been reported. Create the first bug to start tracking.</p>
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            + Create your first bug
-          </button>
+        <div className="buglist">
+          <ListState
+            title="No bugs reported yet"
+            action={
+              <button type="button" className="btn btn--primary" onClick={openCreate}>
+                <PlusIcon />
+                Report the first bug
+              </button>
+            }
+          >
+            When something breaks, log it here with a priority so the team knows what to fix first.
+          </ListState>
         </div>
       );
     }
 
-    return (
-      <>
-        <FilterBar filters={filters} onChange={setFilters} shown={visibleBugs.length} total={bugs.length} />
-        {visibleBugs.length === 0 ? (
-          <div className="state state-empty">
-            <h3>No bugs match your filters</h3>
-            <p>Try a different search term or clear the filters.</p>
-            <button type="button" className="btn btn-secondary" onClick={() => setFilters(EMPTY_FILTERS)}>
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <BugTable bugs={visibleBugs} onView={openView} onEdit={openEdit} onDelete={openDelete} />
-        )}
-      </>
-    );
+    if (visibleBugs.length === 0) {
+      return (
+        <div className="buglist">
+          <ListState
+            title="No bugs match these filters"
+            action={
+              <button type="button" className="btn btn--secondary" onClick={clearFilters}>
+                Clear filters
+              </button>
+            }
+          >
+            Try a different search, or widen the status and priority filters.
+          </ListState>
+        </div>
+      );
+    }
+
+    return <BugList bugs={visibleBugs} selectedId={panel?.id} onOpen={openBug} />;
   };
 
   return (
-    <>
-      <div className="toolbar">
-        <div>
-          <h1 className="page-title">Bug dashboard</h1>
-          <p className="page-subtitle">Track, triage and resolve reported issues.</p>
-        </div>
-        <div className="toolbar-actions">
-          <button type="button" className="btn btn-secondary" onClick={loadBugs} disabled={loading}>
-            {loading ? 'Refreshing…' : 'Refresh'}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            + New bug
-          </button>
-        </div>
-      </div>
-
-      {loadError && bugs.length > 0 && (
-        <div className="alert alert-error">
-          Refresh failed: {loadError}{' '}
-          <button type="button" className="link-btn" onClick={loadBugs}>
-            Try again
-          </button>
-        </div>
-      )}
-
-      {(bugs.length > 0 || (!loading && !loadError)) && <StatsCards bugs={bugs} />}
-
-      <section className="panel">{renderContent()}</section>
-
-      {modal?.type === 'create' && <BugForm mode="create" onSubmit={handleCreate} onCancel={closeModal} />}
-
-      {modal?.type === 'edit' && (
-        <BugForm
-          key={modal.bug._id}
-          mode="edit"
-          initialData={modal.bug}
-          onSubmit={(data) => handleUpdate(modal.bug._id, data)}
-          onCancel={closeModal}
+    <AppShell
+      sidebar={(closeMenu) => (
+        <Sidebar
+          stats={stats}
+          filters={filters}
+          onFilterChange={changeFilters}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onNavigate={closeMenu}
         />
       )}
+    >
+      <Toolbar
+        filters={filters}
+        onFilterChange={changeFilters}
+        onClear={clearFilters}
+        shown={visibleBugs.length}
+        total={bugs.length}
+        loading={loading}
+        onRefresh={reload}
+        onCreate={openCreate}
+      />
 
-      {modal?.type === 'view' && (
-        <BugDetails bug={modal.bug} onClose={closeModal} onEdit={openEdit} onDelete={openDelete} />
+      {error && loadedOnce && (
+        <div className="alert" role="alert" style={{ marginBottom: 'var(--sp-4)' }}>
+          Refresh failed: {error}
+        </div>
       )}
 
-      {modal?.type === 'delete' && (
+      {loadedOnce && <StatusSplitBar stats={stats} />}
+
+      {renderList()}
+
+      {panel && (panel.mode === 'create' || panelBug) && (
+        <SidePanel
+          title={PANEL_TITLES[panel.mode]}
+          onClose={closePanel}
+          busy={deleting || saving}
+          initialFocus={panel.mode === 'view' ? undefined : '#bug-title'}
+        >
+          {panel.mode === 'create' && <BugForm mode="create" onSubmit={handleCreate} onCancel={closePanel} />}
+          {panel.mode === 'edit' && (
+            <BugForm
+              key={panelBug._id}
+              mode="edit"
+              initialData={panelBug}
+              onSubmit={handleUpdate}
+              onCancel={() => setPanel({ mode: 'view', id: panelBug._id })}
+            />
+          )}
+          {panel.mode === 'view' && (
+            <BugDetails
+              bug={panelBug}
+              onEdit={() => setPanel({ mode: 'edit', id: panelBug._id })}
+              onDelete={() => setPendingDeleteId(panelBug._id)}
+            />
+          )}
+        </SidePanel>
+      )}
+      {pendingDeleteBug && (
         <ConfirmDelete
-          bug={modal.bug}
+          bug={pendingDeleteBug}
           deleting={deleting}
-          onConfirm={() => handleDelete(modal.bug)}
-          onCancel={closeModal}
+          onConfirm={handleDelete}
+          onCancel={() => setPendingDeleteId(null)}
         />
       )}
 
-      <Toasts toasts={toasts} onDismiss={dismissToast} />
-    </>
+      <Toasts toasts={toasts} onDismiss={dismiss} />
+    </AppShell>
   );
 }
